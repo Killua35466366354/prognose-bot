@@ -41,7 +41,7 @@ Unter Settings, Secrets and variables, Actions.
 |---|---|---|
 | `METACULUS_TOKEN` | Secret | Schlüssel des Bot-Kontos bei Metaculus |
 | `OPENROUTER_API_KEY` | Secret | KI-Guthaben, das Metaculus schenkt |
-| `ASKNEWS_CLIENT_ID`, `ASKNEWS_SECRET` | Secret | Nachrichtensuche, für Teilnehmer kostenlos (freiwillig) |
+| `ASKNEWS_API_KEY` (neue Konten) oder `ASKNEWS_CLIENT_ID` und `ASKNEWS_SECRET` (ältere Konten) | Secret | Nachrichtensuche, Startguthaben ohne Karte, für Teilnehmer kostenlos (freiwillig). Nie eine Karte hinterlegen |
 | `BOT_AKTIV` | Variable | `ja` startet die Wettbewerbs-Läufe (alle 2 Stunden ein Lauf, der rund 5 Stunden lang alle 20 Minuten nachsieht), alles andere hält sie an |
 | `BOT_MODELL` | Variable | Modell für die Schätzungen |
 | `BOT_MODELLE` | Variable | statt `BOT_MODELL` bis zu fünf Modelle mit Komma getrennt, sie teilen sich die fünf Schätzungen (freiwillig) |
