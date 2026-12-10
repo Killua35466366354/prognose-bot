@@ -28,8 +28,10 @@ def test_logodds_mittel_rechnet_in_logodds():
 
 
 def test_logodds_mittel_begrenzt():
-    assert pb.logodds_mittel([0.0, 0.0]) == pytest.approx(0.01)
-    assert pb.logodds_mittel([1.0]) == pytest.approx(0.99)
+    # 2 bis 98 % seit VORAB_uebernahmen.yaml (vorher 1 bis 99 %)
+    assert pb.logodds_mittel([0.0, 0.0]) == pytest.approx(0.02)
+    assert pb.logodds_mittel([1.0]) == pytest.approx(0.98)
+    assert pb.logodds_mittel([0.015]) == pytest.approx(0.02)
 
 
 def test_logodds_mittel_leer():
@@ -60,8 +62,9 @@ def test_llms_aus_umgebung(monkeypatch):
     assert llms["researcher"] == "no_research"
 
 
-def test_kein_modellname_im_code():
-    text = (Path(__file__).resolve().parents[1] / "prognose_bot.py").read_text(encoding="utf-8").lower()
+@pytest.mark.parametrize("datei", ["prognose_bot.py", "quellen.py", "kalibrierung_rechnen.py"])
+def test_kein_modellname_im_code(datei):
+    text = (Path(__file__).resolve().parents[1] / datei).read_text(encoding="utf-8").lower()
     for wort in ("gpt", "claude", "gemini", "grok", "sonnet", "opus", "haiku", "llama", "qwen"):
         assert wort not in text, wort
 

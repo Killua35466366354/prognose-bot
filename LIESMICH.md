@@ -7,12 +7,31 @@ außen, wie gut unser Prognose-Ablauf ist. Er handelt nie und berührt kein Geld
 ## Was anders ist als in der Vorlage
 
 Die Vorlage von Metaculus (`main.py`, `README.md`) bleibt unverändert. Unser Bot steht in `prognose_bot.py` und
-ändert nur drei Dinge.
+ändert nur diese Dinge.
 
 1. Ja/Nein-Fragen bekommen den Ablauf aus dem Prognose-Buch. Erst die Auflösungsregel genau lesen, dann eine
    Grundrate aus ähnlichen Fällen, dann die Lage, und von der Grundrate nur in kleinen begründeten Schritten weg.
-2. Die fünf Schätzungen je Ja/Nein-Frage werden in Log-Odds gemittelt statt mit dem Median.
-3. Die Modelle stehen nie im Code, nur in Repository-Variablen bei GitHub.
+2. Die fünf Schätzungen je Ja/Nein-Frage werden in Log-Odds gemittelt statt mit dem Median und auf 2 bis 98 %
+   begrenzt.
+3. Die Modelle stehen nie im Code, nur in Repository-Variablen bei GitHub. Mit `BOT_MODELLE` teilen sich bis zu fünf
+   Modelle die fünf Schätzungen.
+4. Der Bot liest die Seiten, die in der Auflösungsregel stehen, selbst (`quellen.py`). Ohne jede Recherche gibt er
+   nichts ab.
+5. Jede Abgabe kommt mit allen Einzelschätzungen ins Protokoll im Zweig `berichte` (Ordner `protokoll/`).
+
+## Von den besten offenen Bots übernommen
+
+Am 10.12.2026 gelesen: die Liste offener Bots bei Metaculus, die Ratschläge von 45 Bot-Bauern aus dem Sommer 2026 und
+die Auswertungen von Metaculus. Übernommen wurden nur kleine, kostenlose Dinge mit dem meisten Zuspruch. Was, warum
+und was bewusst nicht, steht in [VORAB_uebernahmen.yaml](VORAB_uebernahmen.yaml).
+
+1. Zahlen auf 2 bis 98 % begrenzen.
+2. Die Quellseite der Frage selbst lesen.
+3. Ohne Recherche keine Abgabe.
+4. Auf Wunsch mehrere Modelle verschiedener Firmen.
+5. Kurze Hinweise im Prompt zu den teuersten Lesefehlern.
+6. Zuverlässig jede Frage erwischen: der Workflow sieht im Lauf selbst alle 20 Minuten nach, weil GitHubs Zeitplan bei
+   ruhigen Repos oft Stunden ausfallen lässt. Dazu Protokoll und Lebenszeichen.
 
 ## Schalter bei GitHub
 
@@ -23,8 +42,9 @@ Unter Settings, Secrets and variables, Actions.
 | `METACULUS_TOKEN` | Secret | Schlüssel des Bot-Kontos bei Metaculus |
 | `OPENROUTER_API_KEY` | Secret | KI-Guthaben, das Metaculus schenkt |
 | `ASKNEWS_CLIENT_ID`, `ASKNEWS_SECRET` | Secret | Nachrichtensuche, für Teilnehmer kostenlos (freiwillig) |
-| `BOT_AKTIV` | Variable | `ja` startet die Wettbewerbs-Läufe alle 20 Minuten, alles andere hält sie an |
+| `BOT_AKTIV` | Variable | `ja` startet die Wettbewerbs-Läufe (alle 2 Stunden ein Lauf, der rund 5 Stunden lang alle 20 Minuten nachsieht), alles andere hält sie an |
 | `BOT_MODELL` | Variable | Modell für die Schätzungen |
+| `BOT_MODELLE` | Variable | statt `BOT_MODELL` bis zu fünf Modelle mit Komma getrennt, sie teilen sich die fünf Schätzungen (freiwillig) |
 | `BOT_MODELL_KLEIN` | Variable | kleines Modell zum Auslesen der Zahlen und Zusammenfassen |
 | `BOT_RECHERCHE` | Variable | `asknews/news-summaries` mit AskNews, sonst leer lassen |
 | `CUP_AKTIV` | Variable | `ja` startet die Übung im Metaculus Cup (alle 2 Tage, eine Schätzung je Frage, keine Preise) |
@@ -33,6 +53,8 @@ Unter Settings, Secrets and variables, Actions.
 | `METACULUS_TOKEN_ZWEI` | Secret | Schlüssel des zweiten Bot-Kontos für den lernenden Bot |
 | `ZWEITER_BOT_AKTIV` | Variable | `ja` startet den lernenden Bot im Wettbewerb, nur wenn das Guthaben für beide reicht |
 | `KEENABLE_API_KEY` | Secret | freie Websuche als Recherche (`BOT_RECHERCHE` = `keenable`), freiwillig |
+| `LEBENSZEICHEN_URL` | Secret | Ping-Adresse eines Checks bei healthchecks.io. Bleiben Abgaben zwei Tage aus, kommt eine E-Mail (freiwillig) |
+| `TURNIER_ID`, `CUP_ID` | Variable | Nummer oder Kurzname des Turniers, wenn die Bibliothek die neue Saison noch nicht kennt (freiwillig) |
 
 ## Was Kiron einmal tun muss
 
@@ -44,15 +66,19 @@ Unter Settings, Secrets and variables, Actions.
    (https://forms.gle/aQdYMq9Pisrf1v7d8).
 4. Die Schlüssel als Secrets eintragen (Tabelle oben). Nie in eine Datei, nie in den Chat, nie nach Drive.
 5. Im Tab Actions die Workflows einschalten.
+6. Freiwillig: bei healthchecks.io einen Check "prognose-bot" anlegen (Zeitraum 2 Tage, Nachfrist 12 Stunden) und
+   seine Ping-Adresse als Secret `LEBENSZEICHEN_URL` eintragen.
 
 ## Lernschleife
 
 Regeln in [VORAB_lernschleife.yaml](VORAB_lernschleife.yaml). Kurz gesagt so.
 
-1. Der Bericht über aufgelöste Fragen (`review_bot.yaml`) landet wöchentlich im Zweig `berichte`.
+1. Der Bericht über aufgelöste Fragen (`review_bot.yaml`) landet wöchentlich im Zweig `berichte`. Daneben liegt dort
+   das Protokoll jeder Abgabe mit allen Einzelschätzungen (`protokoll/`).
 2. Einmal im Monat liest ein Claude-Thread die Berichte und schreibt Lehren aus Fehlern, die sich mindestens dreimal
-   gleich gezeigt haben, nach `lehren/LEHREN.md`. Ab 100 aufgelösten Ja/Nein-Fragen setzt er auch den
-   Kalibrier-Faktor in `lehren/kalibrierung.yaml`. Beides als PR, Kiron merged.
+   gleich gezeigt haben, nach `lehren/LEHREN.md`. Ab 100 aufgelösten Ja/Nein-Fragen rechnet er mit
+   `kalibrierung_rechnen.py` Faktor und Verschiebung für `lehren/kalibrierung.yaml`. Übernommen wird nur, was auf den
+   neueren 30 % der Fragen besser ist (VORAB_uebernahmen.yaml). Beides als PR, Kiron merged.
 3. Nur der lernende Bot (zweites Bot-Konto) und auf Wunsch die Übung lesen die Lehren. Der erste Bot bleibt
    eingefroren.
 4. Am Saisonende entscheidet der Vergleich auf denselben Fragen, ob der Stand des lernenden Bots zum ersten Bot wird.
@@ -60,7 +86,7 @@ Regeln in [VORAB_lernschleife.yaml](VORAB_lernschleife.yaml). Kurz gesagt so.
 ## Saisonstart im Januar
 
 1. Bibliothek aktualisieren, damit sie die neue Turnier-Nummer kennt (`uv lock --upgrade-package forecasting-tools`),
-   als PR.
+   als PR. Geht das nicht rechtzeitig, die Variable `TURNIER_ID` auf die Nummer der neuen Saison setzen.
 2. Den Workflow "Test Bot" von Hand starten und prüfen, dass die Schätzungen im Testbereich ankommen.
 3. `BOT_MODELL`, `BOT_MODELL_KLEIN` und `BOT_RECHERCHE` setzen, danach `BOT_AKTIV` auf `ja`. Ab dann ist alles
    eingefroren.
@@ -75,4 +101,5 @@ Noch keine.
 uv sync
 uv run --with pytest python -m pytest -q tests
 uv run python prognose_bot.py --mode test_questions --ohne-abgabe   # braucht Token und KI-Schlüssel in .env
+uv run python kalibrierung_rechnen.py daten.jsonl                    # Vorschlag für lehren/kalibrierung.yaml
 ```

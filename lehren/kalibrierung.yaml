@@ -1,6 +1,10 @@
-# Kalibrier-Faktor für die Log-Odds des zweiten Bots (nur mit BOT_LEHREN = ja).
-# 1.0 heißt unverändert. Über 1 wird der Bot mutiger, unter 1 vorsichtiger. Erlaubt 0.5 bis 2.0.
-# Wird nur nach den Regeln in VORAB_lernschleife.yaml neu gesetzt, per PR, mit Grundlage.
+# Kalibrierung des zweiten Bots (nur mit BOT_LEHREN = ja). Angepasst = sigmoid(verschiebung + faktor * logit(p)).
+# faktor 1.0 heißt unverändert. Über 1 wird der Bot mutiger, unter 1 vorsichtiger. Erlaubt 0.5 bis 2.0.
+# verschiebung 0.0 heißt unverändert. Über 0 schiebt Richtung Ja, unter 0 Richtung Nein. Erlaubt -0.5 bis 0.5.
+# Ein Faktor über 1 macht die Zahl nie sicherer als die sicherste der fünf Einzelschätzungen.
+# Wird nur nach VORAB_lernschleife.yaml mit dem Abschnitt lernender_bot aus VORAB_uebernahmen.yaml neu gesetzt,
+# per PR, mit Grundlage aus kalibrierung_rechnen.py.
 faktor: 1.0
+verschiebung: 0.0
 grundlage: "noch keine, unter 100 aufgelöste Ja/Nein-Fragen"
 gesetzt: null

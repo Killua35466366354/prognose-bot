@@ -3,7 +3,8 @@ name: Zweiter Bot mit Lernschleife
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,27,47 * * * *" # every 20 min, offset off the hour. Make sure to skip already-forecasted questions!
+    # wie der erste Bot: alle 2 Stunden neu, im Lauf alle 20 Minuten (siehe .github/skripte/schleife.sh)
+    - cron: "47 */2 * * *"
 
 # Add concurrency group to prevent parallel runs
 concurrency:
@@ -17,6 +18,9 @@ jobs:
     # Laeuft nur mit ZWEITER_BOT_AKTIV = 'ja' (VORAB_lernschleife.yaml). Eigenes Bot-Konto, keine Preise
     if: vars.ZWEITER_BOT_AKTIV == 'ja'
     runs-on: ubuntu-latest # determines the machine that will run the job - keep as is
+    timeout-minutes: 355
+    permissions:
+      contents: write # nur fuer das Protokoll im Zweig berichte
     steps: # sets up the steps that will be run in order
       # setup repository with all necessary dependencies - keep as is
       - name: Check out repository
@@ -30,17 +34,19 @@ jobs:
           version: "0.13.1"
       - name: Install dependencies
         run: uv sync --locked
-      - name: Run bot
+      - name: Run bot (alle 20 Minuten, rund 5 Stunden lang)
         run: |
-          uv run python prognose_bot.py --mode tournament
+          bash .github/skripte/schleife.sh tournament 300
         # this reads the environment variables from the github repository.
         # Store under Settings --> Secrets and variables --> Actions
         env:
           BOT_AKTIV: ${{ vars.ZWEITER_BOT_AKTIV }}
           BOT_LEHREN: "ja"
           BOT_MODELL: ${{ vars.BOT_MODELL }}
+          BOT_MODELLE: ${{ vars.BOT_MODELLE }}
           BOT_MODELL_KLEIN: ${{ vars.BOT_MODELL_KLEIN }}
           BOT_RECHERCHE: ${{ vars.BOT_RECHERCHE }}
+          TURNIER_ID: ${{ vars.TURNIER_ID }}
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN_ZWEI }} # replace this with the name of the variable under which you stored your own Metaculus token
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
