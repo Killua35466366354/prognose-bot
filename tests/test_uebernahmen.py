@@ -401,6 +401,17 @@ def test_zweiter_bot_eigenes_konto_und_lehren():
     assert lauf["env"]["BOT_LEHREN"] == "ja"
 
 
+@pytest.mark.parametrize(
+    "name",
+    ["test_bot.yaml", "run_bot_on_tournament.yaml", "run_zweiter_bot.yaml", "run_bot_on_metaculus_cup.yaml"],
+)
+def test_asknews_beide_schluesselarten(name):
+    """AskNews gibt neue Konten mit einem API-Schluessel aus, aeltere mit Client-ID und Secret. Beides kommt an."""
+    text = (ORDNER / ".github" / "workflows" / name).read_text(encoding="utf-8")
+    for geheim in ("ASKNEWS_CLIENT_ID", "ASKNEWS_SECRET", "ASKNEWS_API_KEY"):
+        assert f"{geheim}: ${{{{ secrets.{geheim} }}}}" in text
+
+
 def test_skripte_vorhanden():
     for name in ("schleife.sh", "protokoll_sichern.sh"):
         text = (ORDNER / ".github" / "skripte" / name).read_text(encoding="utf-8")
