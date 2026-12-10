@@ -34,6 +34,7 @@ jobs:
         env:
           BOT_AKTIV: ${{ vars.BOT_AKTIV }}
           BOT_MODELL: ${{ vars.BOT_MODELL }}
+          BOT_MODELLE: ${{ vars.BOT_MODELLE }}
           BOT_MODELL_KLEIN: ${{ vars.BOT_MODELL_KLEIN }}
           BOT_RECHERCHE: ${{ vars.BOT_RECHERCHE }}
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }} # replace this with the name of the variable under which you stored your own Metaculus token

@@ -1,0 +1,126 @@
+# Vorab festgelegt: Was der Prognose-Bot von den besten offenen Bots bei Metaculus übernimmt, und was nicht.
+# Gilt ab dem Commit, mit dem diese Datei auf main kommt, also vor dem ersten Wettbewerbs-Lauf. Wird nie geändert.
+# Eine neue Regel bekommt eine neue Datei.
+#
+# Herkunft: Kirons Wunsch am 10.12.2026 um 11:50 UTC, "kannst du bei metaculus die ganzen open source projecte
+# ansehen und sie digesten". Gelesen am 10.12.2026:
+#   Metaculus-Notizbücher 46789 (Rat von 45 Bot-Bauern, Sommer 2026), 45336 (Rat Frühjahr 2026), 46787 (Ergebnis
+#   Sommer 2026), 43363 (elf Auswertungen), 43361 (Suchdienste), 43356 (Kalibrierung), 38928 (Liste offener Bots).
+#   Offene Bots: nostreambot (Platz 10 und 14), scuttlebot (20), joy-void-joy (20), Pirohuni (24), Panshul42
+#   (1. Platz Q2 2025), vox, OliveTestBot, calibrated_response, wobbly-bot. Code wird nicht kopiert, nur Ideen.
+#
+# Ergänzt VORAB_metaculus_bot.yaml und VORAB_lernschleife.yaml. Dort ändert sich nur, was hier unter "ersetzt"
+# steht. Frage, Wertung, Urteil, Saison, Einfrieren, Geld und Grenzen bleiben wie dort.
+
+format: 1
+festgelegt: "Tag des Commits auf main, vor dem ersten Wettbewerbs-Lauf"
+
+erster_bot:
+  E1_grenzen:
+    was: "Jede Ja/Nein-Zahl wird vor und nach dem Mitteln auf 2 bis 98 % begrenzt."
+    ersetzt: "in VORAB_metaculus_bot.yaml bot.mittel_ja_nein die Grenzen 1 bis 99 %"
+    warum: >-
+      Bei Metaculus war das Begrenzen unter den Gewinnern das stärkste Unterscheidungsmerkmal (Herbst 2025, r = 0,48,
+      p = 0,005, Notizbuch 43363). Zehn von 45 Bot-Bauern raten im Sommer 2026 dazu, mehrere mit 2 bis 98 %.
+      Bei 99 % statt 95 % gewinnt man wenig, wenn man recht hat, und verliert viel, wenn nicht.
+  E2_quellseiten:
+    was: >-
+      Die Links aus Auflösungsregel, Kleingedrucktem, Hintergrund und Fragetext (ohne metaculus.com, x.com,
+      twitter.com) werden abgerufen, höchstens vier Seiten, zusammen höchstens 12000 Zeichen. HTML wird zu Text,
+      lange Seiten kommen als Anfang plus die Zeilen mit Wörtern der Frage, Tabellen als Anfang plus Ende. PDF wird
+      nicht gelesen. Der Text steht in der Recherche hinter den Nachrichten (quellen.py)
+    warum: >-
+      Acht von 45 Bot-Bauern nennen Primärquellen als wichtigsten Hebel. Ein Bot-Bauer verglich Frage für Frage:
+      wo die besten Bots die entscheidende Datei selbst gelesen hatten, lagen sie 10 bis 18 Punkte je Frage vorn,
+      sonst gab es keinen Abstand. Mehr Recherche-Quellen gingen im Herbst 2025 mit besseren Plätzen einher
+      (r = 0,42, Notizbuch 43361)
+  E3_ohne_recherche_keine_abgabe:
+    was: >-
+      Fällt die Nachrichtensuche aus, schätzt der Bot mit den Quellseiten weiter. Liefert keine Quelle etwas, gibt
+      er nichts ab. Die Frage bleibt offen und der nächste Durchlauf versucht es neu
+    warum: >-
+      Ein Bot ohne Recherche lag im Herbst 2025 bei -7 Punkten je Frage. Eine ausgelassene Frage zählt 0. Wer im
+      Minus liegt, verliert mit mehr Abgaben (Rat Sommer 2026, #32 und #45)
+  E4_mehrere_modelle:
+    was: >-
+      Neue Repository-Variable BOT_MODELLE, bis zu fünf Modelle mit Komma getrennt. Die fünf Schätzungen gehen der
+      Reihe nach an die Modelle (bei drei Modellen 2, 2 und 1). Leer heißt wie bisher alle fünf mit BOT_MODELL.
+      Das Mittel bleibt das Log-Odds-Mittel
+    ersetzt: "in VORAB_metaculus_bot.yaml bot.modelle kommt BOT_MODELLE dazu, festgehalten beim ersten Wettbewerbs-Lauf"
+    warum: >-
+      Mehrere Bot-Bauern fanden den Gewinn vor allem in Modellen verschiedener Firmen und kaum in mehr Läufen
+      desselben Modells (#18, #54, #55, #71, #83, #86). Andere kamen mit einem starken Modell gut aus (#10, #33).
+      Darum nur eine Möglichkeit. Welche Modelle es werden, hängt vom geschenkten Guthaben ab
+  E5_hinweise_im_prompt:
+    was: >-
+      Schritt 1 prüft Zeitfenster, Einheiten und Begriffe, und dass eine Ankündigung oder ein erster Schritt nicht das
+      Ereignis selbst ist. Schritt 2 fragt nach dem Datum der letzten Zahl der entscheidenden Quelle. Schritt 5 zieht
+      Zahlen aus der Quelle Zusammenfassungen vor und nennt, dass Fristen oft rutschen und "bald erwartet" schwach ist
+    warum: >-
+      Die teuersten Fehler kamen aus falsch gelesenen Auflösungsregeln (Rat Frühjahr 2026 Thema 8, Sommer 2026 #74,
+      #98). Nur Hinweise, keine neuen Pflichtschritte, weil schlanke Bots meist besser abschnitten
+  E6_zeitlimit:
+    was: "Ein Modell darf je Antwort bis 300 Sekunden brauchen statt 120"
+    warum: "Zu kurze Zeitlimits ließen Schätzungen still ausfallen (#18). Denkende Modelle brauchen länger"
+
+betrieb:
+  hinweis: "Ändert keine Zahl. Darf darum auch während der Saison als Fehlerbehebung angepasst werden"
+  B1_schleife:
+    was: >-
+      Der Wettbewerbs-Workflow startet alle 2 Stunden und sieht dann rund 5 Stunden lang alle 20 Minuten nach neuen
+      Fragen (.github/skripte/schleife.sh). Läuft schon einer, wartet der nächste. Ebenso der lernende Bot
+    warum: >-
+      Bei ruhigen Repos löste GitHub den 20-Minuten-Zeitplan nur alle 2,3 Stunden oder zu 22 % aus (#70,
+      nostreambot). Die Fragen sind nur etwa 3 Stunden offen. Wer Fragen verpasst, verliert Plätze (#25 schätzt
+      für sich Platz 32 statt etwa 16)
+  B2_protokoll:
+    was: >-
+      Jede bearbeitete Frage bekommt eine Zeile mit Zeit, Frage, Endzahl, allen Einzelschätzungen (mit Nummer des
+      Modells, nie dem Namen), Stand jeder Recherche-Quelle, Kosten und Fehlern. Die Zeilen landen im Zweig
+      berichte unter protokoll/. Keine Schlüssel, Fehlertexte werden gesäubert
+    warum: >-
+      Fast jeder erfolgreiche Bot-Bauer rät, jede Zahl aufzuheben und nachzusehen, ob jede Quelle wirklich
+      geantwortet hat. Zwei Recherche-Wege fielen bei einem Bot zwei Wochen still aus (#25). Die Lernschleife
+      bekommt so Belege
+  B3_lebenszeichen:
+    was: >-
+      Mit dem Secret LEBENSZEICHEN_URL meldet der erste Bot healthchecks.io jede Runde mit mindestens einer Abgabe.
+      Bleibt das zwei Tage aus, kommt eine E-Mail. Ohne das Secret passiert nichts
+    warum: "Überwacht wird, was zählt, die Abgaben, nicht ob ein Lauf grün ist (#73, #91)"
+  B4_turnier_nummer:
+    was: "Repository-Variablen TURNIER_ID und CUP_ID ersetzen die Nummern der Bibliothek, wenn gesetzt"
+    warum: "Saisonwechsel ohne Bibliotheks-Update (#73)"
+
+lernender_bot:
+  hinweis: "Gilt nur mit BOT_LEHREN = ja. Der erste Bot nutzt keine Kalibrierung"
+  ersetzt: "in VORAB_lernschleife.yaml den Abschnitt kalibrierung.rechnen und kalibrierung.unter_100"
+  K1_rechnen: >-
+    Platt-Skalierung mit Achsenabschnitt. Angepasst = sigmoid(verschiebung + faktor * logit(p)). Grundlage bleiben
+    alle aufgelösten Ja/Nein-Fragen des Bots, mindestens 100, sortiert nach Öffnungszeit
+  K2_probe: >-
+    Erst auf den älteren 70 % anpassen und auf den neueren 30 % den Brier-Wert vergleichen. Nur wenn er dort mit
+    Anpassung kleiner ist, wird auf allen Fragen neu angepasst. Sonst bleiben faktor 1,0 und verschiebung 0,0
+  K3_grenzen: "faktor auf 0,05 gerundet, 0,5 bis 2,0. verschiebung auf 0,05 gerundet, -0,5 bis 0,5"
+  K4_schutz: "Ein faktor über 1 macht die Zahl nie sicherer als die sicherste der fünf Einzelschätzungen"
+  rechnen_mit: "kalibrierung_rechnen.py, druckt nur, schreibt nichts. Eintragen per PR wie in VORAB_lernschleife.yaml"
+  warum: >-
+    Metaculus fand bei Bots mit 500 und mehr Abgaben die Platt-Skalierung mit Achsenabschnitt als einzige Methode
+    deutlich besser bei Ja/Nein und Mehrfachauswahl (Brier -0,016, p < 0,001, Notizbuch 43356). Der Achsenabschnitt
+    fängt eine Schieflage zu Ja oder zu Nein, die mehrere Bot-Bauern fanden (#29, #32). Mit nur 100 Fragen kann eine
+    Anpassung aber schaden (#32, #86, #98). Darum die Probe auf den neueren Fragen und der Schutz gegen zu mutige
+    Faktoren (ein Extremisierer kostete #25 in einer Runde 590 Punkte)
+
+nicht_uebernommen:
+  - "Preise von Wettmärkten als Recherche (Polymarket, Manifold): umstritten, falsche Treffer möglich, ein Bot fiel nach dem Einmischen von Marktpreisen von Platz 20 auf etwa 63. Vielleicht später als eigener Test"
+  - "Extremisieren ohne Daten: mehrere Bot-Bauern bauten es wieder aus (#10, #25, #84, #96)"
+  - "Selbst suchender Recherche-Agent: teuer, braucht bezahlte Suche"
+  - "Mehrere Rollen oder Persönlichkeiten aus einem Modell: kein messbarer Gewinn (#33, #48, #96)"
+  - "Zahlenfragen breiter machen: half nicht (#83). Zahlen- und Datumsfragen bleiben wie in der Vorlage"
+  - "Rückblick-Tests auf alten Fragen (Bench to the Future): kostet Guthaben, und Modelle kennen oft schon den Ausgang (#38, #74)"
+  - "Code aus Panshul42 (AGPL-Lizenz) und anderen Bots: nur Ideen übernommen"
+
+ehrlich:
+  - "Fast alles hier sind Erfahrungen einzelner Bot-Bauer, keine sauberen Tests. Was davon wirkt, lässt sich für unseren Bot nicht einzeln messen."
+  - "Der einfache Vorlage-Bot von Metaculus mit starkem Modell und AskNews landete im Sommer 2026 auf Platz 24 von 282. Das stärkste Modell bleibt der größte Hebel."
+  - "Schlanke Bots schlugen oft schwere. Darum nur sechs kleine Übernahmen und sieben bewusst nicht."
+  - "Ob Bots Auflösungen ihrer Wettbewerbsfragen während der Saison sehen, ist offen (#73 sagt nein). Ohne Auflösungen bekommt die Lernschleife erst nach Saisonende Futter."

@@ -174,3 +174,7 @@ cython_debug/
 
 # Local scratch/temp scripts
 temp/
+
+### Prognose-Bot ###
+# Protokoll eines Laufs, der Workflow legt es in den Zweig berichte
+protokoll_neu/

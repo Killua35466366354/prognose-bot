@@ -17,6 +17,8 @@ jobs:
     # Uebung im Metaculus Cup (keine Preise fuer Bots), eine Schaetzung je Frage. Nur mit CUP_AKTIV = 'ja'
     if: vars.CUP_AKTIV == 'ja'
     runs-on: ubuntu-latest # determines the machine that will run the job - keep as is
+    permissions:
+      contents: write # nur fuer das Protokoll im Zweig berichte
     steps: # sets up the steps that will be run in order
       # setup repository with all necessary dependencies - keep as is
       - name: Check out repository
@@ -39,8 +41,10 @@ jobs:
           CUP_AKTIV: ${{ vars.CUP_AKTIV }}
           BOT_LEHREN: ${{ vars.UEBUNG_MIT_LEHREN }}
           BOT_MODELL: ${{ vars.BOT_MODELL }}
+          BOT_MODELLE: ${{ vars.BOT_MODELLE }}
           BOT_MODELL_KLEIN: ${{ vars.BOT_MODELL_KLEIN }}
           BOT_RECHERCHE: ${{ vars.BOT_RECHERCHE }}
+          CUP_ID: ${{ vars.CUP_ID }}
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }} # replace this with the name of the variable under which you stored your own Metaculus token
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
@@ -50,3 +54,6 @@ jobs:
           ASKNEWS_CLIENT_ID: ${{ secrets.ASKNEWS_CLIENT_ID }}
           ASKNEWS_SECRET: ${{ secrets.ASKNEWS_SECRET }}
           KEENABLE_API_KEY: ${{ secrets.KEENABLE_API_KEY }}
+      - name: Protokoll in den Zweig berichte legen
+        if: always()
+        run: bash .github/skripte/protokoll_sichern.sh || echo "Protokoll nicht gesichert"
