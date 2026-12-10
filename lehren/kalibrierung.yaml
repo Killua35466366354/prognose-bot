@@ -1,0 +1,6 @@
+# Kalibrier-Faktor für die Log-Odds des zweiten Bots (nur mit BOT_LEHREN = ja).
+# 1.0 heißt unverändert. Über 1 wird der Bot mutiger, unter 1 vorsichtiger. Erlaubt 0.5 bis 2.0.
+# Wird nur nach den Regeln in VORAB_lernschleife.yaml neu gesetzt, per PR, mit Grundlage.
+faktor: 1.0
+grundlage: "noch keine, unter 100 aufgelöste Ja/Nein-Fragen"
+gesetzt: null

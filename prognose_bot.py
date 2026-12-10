@@ -11,6 +11,10 @@ Baut auf der Vorlage von Metaculus auf (main.py, Klasse FallTemplateBot2026) und
 
 Alles andere (Recherche, Mehrfachauswahl, Zahlenfragen, Abgabe, Kommentare) bleibt wie in der Vorlage.
 Was als Test zaehlt, steht in VORAB_metaculus_bot.yaml.
+
+Lernschleife (VORAB_lernschleife.yaml): Nur wenn BOT_LEHREN = ja, liest der Bot die Lehren aus eigenen Fehlern
+(lehren/LEHREN.md) und den Kalibrier-Faktor (lehren/kalibrierung.yaml). Beide Dateien aendern sich nur per PR.
+Der erste Bot im Wettbewerb laeuft ohne sie.
 """
 
 from __future__ import annotations
@@ -21,7 +25,10 @@ import logging
 import math
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal
+
+import yaml
 
 from main import FallTemplateBot2026  # laedt auch .env und stellt laute Bibliotheken leise
 from bot_helpers import check_environment, print_run_summary_banner, print_startup_banner
@@ -73,6 +80,56 @@ def bot_aktiv() -> bool:
     return os.getenv("BOT_AKTIV", "").strip().lower() == "ja"
 
 
+ORDNER = Path(__file__).resolve().parent
+LEHREN_DATEI = ORDNER / "lehren" / "LEHREN.md"
+KALIBRIER_DATEI = ORDNER / "lehren" / "kalibrierung.yaml"
+LEHREN_START = "<!-- LEHREN START -->"
+LEHREN_ENDE = "<!-- LEHREN ENDE -->"
+LEHREN_MAX_ZEICHEN = 4000
+FAKTOR_GRENZEN = (0.5, 2.0)
+
+
+def lehren_an() -> bool:
+    """Lehren und Kalibrier-Faktor nur, wenn BOT_LEHREN genau 'ja' ist (zweiter Bot, Uebung)."""
+    return os.getenv("BOT_LEHREN", "").strip().lower() == "ja"
+
+
+def lade_lehren(pfad: Path = LEHREN_DATEI) -> str:
+    """Text zwischen den Markierungen in LEHREN.md, ohne Kommentarzeilen. Leer, wenn es keine Lehren gibt."""
+    if not pfad.exists():
+        return ""
+    text = pfad.read_text(encoding="utf-8")
+    if LEHREN_START not in text or LEHREN_ENDE not in text:
+        raise ValueError(f"{pfad.name}: Markierungen fehlen")
+    innen = text.split(LEHREN_START, 1)[1].split(LEHREN_ENDE, 1)[0]
+    zeilen = [z.rstrip() for z in innen.splitlines() if z.strip() and not z.strip().startswith("<!--")]
+    ergebnis = "\n".join(zeilen).strip()
+    if len(ergebnis) > LEHREN_MAX_ZEICHEN:
+        raise ValueError(f"{pfad.name}: mehr als {LEHREN_MAX_ZEICHEN} Zeichen Lehren")
+    return ergebnis
+
+
+def lade_faktor(pfad: Path = KALIBRIER_DATEI) -> float:
+    """Kalibrier-Faktor fuer die Log-Odds aus kalibrierung.yaml, 1,0 heisst unveraendert."""
+    if not pfad.exists():
+        return 1.0
+    daten = yaml.safe_load(pfad.read_text(encoding="utf-8")) or {}
+    faktor = float(daten.get("faktor", 1.0))
+    unten, oben = FAKTOR_GRENZEN
+    if not unten <= faktor <= oben:
+        raise ValueError(f"{pfad.name}: faktor {faktor} ausserhalb {unten} bis {oben}")
+    return faktor
+
+
+def gemittelt_und_kalibriert(werte: list[float], faktor: float) -> float:
+    """Log-Odds-Mittel, danach die Log-Odds mal faktor, wieder auf 1 bis 99 % begrenzt."""
+    p = logodds_mittel(werte)
+    if faktor == 1.0:
+        return p
+    z = faktor * math.log(p / (1 - p))
+    return min(GRENZE_OBEN, max(GRENZE_UNTEN, 1 / (1 + math.exp(-z))))
+
+
 class PrognoseBot(FallTemplateBot2026):
     """Vorlage plus Grundrate zuerst und Log-Odds-Mittel bei Ja/Nein-Fragen."""
 
@@ -112,17 +169,30 @@ class PrognoseBot(FallTemplateBot2026):
             (6) Check: is your final number more extreme than the evidence justifies? Stay away from 0 % and 100 %
                 unless the outcome is already determined.
             {self._get_conditional_disclaimer_if_necessary(question)}
-
+            {self._lehren_abschnitt()}
             The last thing you write is your final answer as: "Probability: ZZ%", 0-100
             """
         )
         return await self._binary_prompt_to_forecast(question, prompt)
 
+    @staticmethod
+    def _lehren_abschnitt() -> str:
+        if not lehren_an():
+            return ""
+        lehren = lade_lehren()
+        if not lehren:
+            return ""
+        return (
+            "Lessons from your own resolved forecasts. They are general rules, not facts about this question. "
+            "Apply a lesson only where it clearly fits:\n" + lehren + "\n"
+        )
+
     async def _aggregate_predictions(self, predictions, question: MetaculusQuestion):
         if isinstance(question, BinaryQuestion) and predictions and all(
             isinstance(p, (int, float)) for p in predictions
         ):
-            return logodds_mittel([float(p) for p in predictions])
+            faktor = lade_faktor() if lehren_an() else 1.0
+            return gemittelt_und_kalibriert([float(p) for p in predictions], faktor)
         return await super()._aggregate_predictions(predictions, question)
 
 
@@ -141,6 +211,7 @@ def baue_bot(abgeben: bool) -> PrognoseBot:
 
 TURNIER_SEITEN = {
     "tournament": "https://www.metaculus.com/futureeval/",
+    "metaculus_cup": "https://www.metaculus.com/tournament/metaculus-cup-fall-2026/",
     "test_questions": "https://www.metaculus.com/tournament/bot-testing-area/",
 }
 
@@ -148,13 +219,16 @@ TURNIER_SEITEN = {
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
     parser = argparse.ArgumentParser(description="Prognose-Bot fuer Metaculus FutureEval")
-    parser.add_argument("--mode", choices=["tournament", "test_questions"], default="test_questions")
+    parser.add_argument("--mode", choices=["tournament", "metaculus_cup", "test_questions"], default="test_questions")
     parser.add_argument("--ohne-abgabe", action="store_true", help="rechnen, aber nichts an Metaculus schicken")
     args = parser.parse_args()
-    modus: Literal["tournament", "test_questions"] = args.mode
+    modus: Literal["tournament", "metaculus_cup", "test_questions"] = args.mode
 
     if modus == "tournament" and not bot_aktiv():
         print("BOT_AKTIV ist nicht 'ja'. Kein Wettbewerbs-Lauf. Das ist gewollt bis zum Saisonstart.")
+        return 0
+    if modus == "metaculus_cup" and os.getenv("CUP_AKTIV", "").strip().lower() != "ja":
+        print("CUP_AKTIV ist nicht 'ja'. Keine Uebung im Metaculus Cup.")
         return 0
 
     check_environment(strict=True)
@@ -162,12 +236,20 @@ def main() -> int:
     print_startup_banner(modus, will_publish=abgeben)
     modell = os.getenv("BOT_MODELL", "").strip() or "Standard der Vorlage"
     print(f"Modell laut BOT_MODELL: {modell}. Schaetzungen je Frage: {SCHAETZUNGEN_JE_FRAGE}.")
+    if lehren_an():
+        anzahl = sum(1 for z in lade_lehren().splitlines() if z.lstrip().startswith("- "))
+        print(f"Lernschleife an: {anzahl} Lehren, Kalibrier-Faktor {lade_faktor()}.")
+    else:
+        print("Lernschleife aus (erster Bot, unveraendert).")
 
     bot = baue_bot(abgeben)
     client = MetaculusClient()
     if modus == "tournament":
         berichte = asyncio.run(bot.forecast_on_tournament(client.CURRENT_AI_COMPETITION_ID, return_exceptions=True))
         berichte += asyncio.run(bot.forecast_on_tournament(client.CURRENT_MINIBENCH_ID, return_exceptions=True))
+    elif modus == "metaculus_cup":
+        # Uebung: eine Schaetzung je Frage, kein Nachschaetzen, damit das Guthaben reicht
+        berichte = asyncio.run(bot.forecast_on_tournament(client.CURRENT_METACULUS_CUP_ID, return_exceptions=True))
     else:
         bot.skip_previously_forecasted_questions = False
         berichte = asyncio.run(bot.forecast_on_tournament("bot-testing-area", return_exceptions=True))

@@ -14,7 +14,7 @@ concurrency:
 # Daily job to run the simple forecast bot
 jobs:
   forecast_job:
-    # Aus. Bots bekommen im Cup keine Preise. Nur mit Repository-Variable CUP_AKTIV = 'ja'
+    # Uebung im Metaculus Cup (keine Preise fuer Bots), eine Schaetzung je Frage. Nur mit CUP_AKTIV = 'ja'
     if: vars.CUP_AKTIV == 'ja'
     runs-on: ubuntu-latest # determines the machine that will run the job - keep as is
     steps: # sets up the steps that will be run in order
@@ -32,10 +32,15 @@ jobs:
         run: uv sync --locked
       - name: Run bot
         run: |
-          uv run python main.py --mode metaculus_cup
+          uv run python prognose_bot.py --mode metaculus_cup
         # this reads the environment variables from the github repository.
         # Store under Settings --> Secrets and variables --> Actions
         env:
+          CUP_AKTIV: ${{ vars.CUP_AKTIV }}
+          BOT_LEHREN: ${{ vars.UEBUNG_MIT_LEHREN }}
+          BOT_MODELL: ${{ vars.BOT_MODELL }}
+          BOT_MODELL_KLEIN: ${{ vars.BOT_MODELL_KLEIN }}
+          BOT_RECHERCHE: ${{ vars.BOT_RECHERCHE }}
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }} # replace this with the name of the variable under which you stored your own Metaculus token
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}

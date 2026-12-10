@@ -97,3 +97,95 @@ def test_bot_einstellungen(monkeypatch):
     assert bot.predictions_per_research_report == 5
     assert bot.skip_previously_forecasted_questions is True
     assert bot.publish_reports_to_metaculus is False
+
+
+# ---------- Lernschleife ----------
+
+def test_lehren_aus_ohne_schalter(monkeypatch):
+    monkeypatch.delenv("BOT_LEHREN", raising=False)
+    assert pb.lehren_an() is False
+    assert pb.PrognoseBot._lehren_abschnitt() == ""
+
+
+def test_lehren_datei_im_repo_ist_lesbar_und_leer():
+    assert pb.lade_lehren() == ""
+    assert pb.lade_faktor() == 1.0
+
+
+def test_lehren_werden_gelesen(tmp_path):
+    datei = tmp_path / "LEHREN.md"
+    datei.write_text(
+        "Kopf\n<!-- LEHREN START -->\n<!-- Kommentar -->\n- Lesson one. (Belege 1, 2, 3, 2027-02-01)\n"
+        "- Lesson two.\n<!-- LEHREN ENDE -->\nFuss\n",
+        encoding="utf-8",
+    )
+    text = pb.lade_lehren(datei)
+    assert text.splitlines() == ["- Lesson one. (Belege 1, 2, 3, 2027-02-01)", "- Lesson two."]
+
+
+def test_lehren_ohne_markierung_fehler(tmp_path):
+    datei = tmp_path / "LEHREN.md"
+    datei.write_text("- ohne Markierung\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        pb.lade_lehren(datei)
+
+
+def test_lehren_zu_lang_fehler(tmp_path):
+    datei = tmp_path / "LEHREN.md"
+    datei.write_text("<!-- LEHREN START -->\n- " + "x" * 5000 + "\n<!-- LEHREN ENDE -->\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        pb.lade_lehren(datei)
+
+
+def test_lehren_im_prompt_nur_mit_schalter(monkeypatch):
+    monkeypatch.setattr(pb, "lade_lehren", lambda *a, **k: "- Lesson one.")
+    monkeypatch.setenv("BOT_LEHREN", "ja")
+    assert "- Lesson one." in pb.PrognoseBot._lehren_abschnitt()
+    monkeypatch.setenv("BOT_LEHREN", "nein")
+    assert pb.PrognoseBot._lehren_abschnitt() == ""
+
+
+def test_faktor_grenzen(tmp_path):
+    datei = tmp_path / "k.yaml"
+    datei.write_text("faktor: 1.3\n", encoding="utf-8")
+    assert pb.lade_faktor(datei) == pytest.approx(1.3)
+    datei.write_text("faktor: 3\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        pb.lade_faktor(datei)
+
+
+def test_kalibriert():
+    werte = [0.6, 0.7, 0.8]
+    p = pb.logodds_mittel(werte)
+    assert pb.gemittelt_und_kalibriert(werte, 1.0) == pytest.approx(p)
+    mutiger = pb.gemittelt_und_kalibriert(werte, 1.5)
+    vorsichtiger = pb.gemittelt_und_kalibriert(werte, 0.7)
+    assert vorsichtiger < p < mutiger
+    z = 1.5 * math.log(p / (1 - p))
+    assert mutiger == pytest.approx(1 / (1 + math.exp(-z)))
+
+
+def test_aggregation_erster_bot_ignoriert_faktor(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "nur-fuer-den-test")
+    monkeypatch.setenv("METACULUS_TOKEN", "nur-fuer-den-test")
+    monkeypatch.delenv("BOT_LEHREN", raising=False)
+    monkeypatch.setattr(pb, "lade_faktor", lambda *a, **k: 2.0)
+    bot = pb.baue_bot(abgeben=False)
+    frage = pb.BinaryQuestion.model_construct(question_text="Test?")
+    werte = [0.6, 0.7, 0.8]
+    assert asyncio.run(bot._aggregate_predictions(werte, frage)) == pytest.approx(pb.logodds_mittel(werte))
+    monkeypatch.setenv("BOT_LEHREN", "ja")
+    assert asyncio.run(bot._aggregate_predictions(werte, frage)) == pytest.approx(pb.gemittelt_und_kalibriert(werte, 2.0))
+
+
+def test_cup_ohne_freigabe_laeuft_nicht(monkeypatch, capsys):
+    monkeypatch.delenv("CUP_AKTIV", raising=False)
+    monkeypatch.setattr(sys, "argv", ["prognose_bot.py", "--mode", "metaculus_cup"])
+
+    def nie(*a, **k):
+        raise AssertionError("darf ohne Freigabe nicht laufen")
+
+    monkeypatch.setattr(pb, "check_environment", nie)
+    monkeypatch.setattr(pb, "baue_bot", nie)
+    assert pb.main() == 0
+    assert "CUP_AKTIV" in capsys.readouterr().out

@@ -27,7 +27,12 @@ Unter Settings, Secrets and variables, Actions.
 | `BOT_MODELL` | Variable | Modell für die Schätzungen |
 | `BOT_MODELL_KLEIN` | Variable | kleines Modell zum Auslesen der Zahlen und Zusammenfassen |
 | `BOT_RECHERCHE` | Variable | `asknews/news-summaries` mit AskNews, sonst leer lassen |
-| `CUP_AKTIV` | Variable | bleibt leer, Bots bekommen im Metaculus Cup keine Preise |
+| `CUP_AKTIV` | Variable | `ja` startet die Übung im Metaculus Cup (alle 2 Tage, eine Schätzung je Frage, keine Preise) |
+| `UEBUNG_MIT_LEHREN` | Variable | `ja` lässt die Übung mit den Lehren laufen, sonst ohne |
+| `REVIEW_BOT_ENABLED` | Variable | `true` startet den wöchentlichen Bericht über aufgelöste Fragen (kostet nichts) |
+| `METACULUS_TOKEN_ZWEI` | Secret | Schlüssel des zweiten Bot-Kontos für den lernenden Bot |
+| `ZWEITER_BOT_AKTIV` | Variable | `ja` startet den lernenden Bot im Wettbewerb, nur wenn das Guthaben für beide reicht |
+| `KEENABLE_API_KEY` | Secret | freie Websuche als Recherche (`BOT_RECHERCHE` = `keenable`), freiwillig |
 
 ## Was Kiron einmal tun muss
 
@@ -39,6 +44,18 @@ Unter Settings, Secrets and variables, Actions.
    (https://forms.gle/aQdYMq9Pisrf1v7d8).
 4. Die Schlüssel als Secrets eintragen (Tabelle oben). Nie in eine Datei, nie in den Chat, nie nach Drive.
 5. Im Tab Actions die Workflows einschalten.
+
+## Lernschleife
+
+Regeln in [VORAB_lernschleife.yaml](VORAB_lernschleife.yaml). Kurz gesagt so.
+
+1. Der Bericht über aufgelöste Fragen (`review_bot.yaml`) landet wöchentlich im Zweig `berichte`.
+2. Einmal im Monat liest ein Claude-Thread die Berichte und schreibt Lehren aus Fehlern, die sich mindestens dreimal
+   gleich gezeigt haben, nach `lehren/LEHREN.md`. Ab 100 aufgelösten Ja/Nein-Fragen setzt er auch den
+   Kalibrier-Faktor in `lehren/kalibrierung.yaml`. Beides als PR, Kiron merged.
+3. Nur der lernende Bot (zweites Bot-Konto) und auf Wunsch die Übung lesen die Lehren. Der erste Bot bleibt
+   eingefroren.
+4. Am Saisonende entscheidet der Vergleich auf denselben Fragen, ob der Stand des lernenden Bots zum ersten Bot wird.
 
 ## Saisonstart im Januar
 
