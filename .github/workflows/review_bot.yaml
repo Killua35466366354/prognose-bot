@@ -20,6 +20,8 @@ concurrency:
 # true to turn it on. Running it by hand always works.
 jobs:
   review_job:
+    permissions:
+      contents: write
     if: vars.REVIEW_BOT_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -52,3 +54,21 @@ jobs:
             review.json
             review.md
           retention-days: 90
+      - name: Bericht in den Zweig berichte legen (fuer die Lernschleife)
+        run: |
+          d=$(date -u +%F)
+          cp review.json /tmp/review.json
+          cp review.md /tmp/review.md
+          git config user.name "bot-review"
+          git config user.email "bot-review@users.noreply.github.com"
+          if git fetch --depth=1 origin berichte; then
+            git switch -c berichte FETCH_HEAD
+          else
+            git switch --orphan berichte
+          fi
+          mkdir -p berichte
+          cp /tmp/review.json "berichte/review-$d.json"
+          cp /tmp/review.md "berichte/review-$d.md"
+          git add berichte
+          git commit -m "Bericht $d" || exit 0
+          git push origin berichte

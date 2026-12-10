@@ -1,0 +1,78 @@
+# Vorab festgelegt: Wie der Prognose-Bot aus eigenen Fehlern lernt und wann das Gelernte in den ersten Bot darf.
+# Gilt ab dem Commit, mit dem diese Datei auf main kommt. Wird nie geändert. Eine neue Regel bekommt eine neue Datei.
+# Ergänzt VORAB_metaculus_bot.yaml und ändert dort nichts. Der erste Bot bleibt in jeder Saison eingefroren.
+#
+# Herkunft: Kirons Wunsch am 10.12.2026 um 11:43 UTC, der Bot soll "besser und besser" werden, gut abschneiden oder
+# gewinnen und eigenes Urteil entwickeln.
+
+format: 1
+festgelegt: "Tag des Commits auf main"
+seed: 20261210
+
+frage: >-
+  Schätzt ein lernender Bot, der monatlich Lehren aus seinen eigenen aufgelösten Fehlern bekommt und seine
+  Sicherheit an der eigenen Trefferquote ausrichtet, auf denselben Fragen besser als der unveränderte erste Bot?
+
+zwei_bots:
+  erster_bot: "BOT_LEHREN aus, eingefroren wie in VORAB_metaculus_bot.yaml. Er ist der Maßstab"
+  lernender_bot: >-
+    Zweites Bot-Konto bei Metaculus (bei Metaculus "secondary", ohne Preise), Workflow run_zweiter_bot.yaml,
+    BOT_LEHREN = ja. Gleicher Code, gleiche Modelle, gleiche Recherche wie der erste Bot. Der einzige Unterschied sind
+    lehren/LEHREN.md und lehren/kalibrierung.yaml
+  uebung: >-
+    Vor der ersten Saison und zwischen den Saisons darf der Bot im Metaculus Cup üben (CUP_AKTIV = ja, eine Schätzung
+    je Frage). Übung zählt für kein Urteil, liefert aber aufgelöste Fragen für Lehren und Kalibrierung
+  geld: "Der lernende Bot läuft nur, wenn das geschenkte Guthaben für beide reicht. Der erste Bot geht immer vor"
+
+lehren:
+  quelle: >-
+    Nur aufgelöste Fragen aus den Berichten im Zweig berichte (bot-review). Nie offene Fragen, nie
+    Gemeinschafts-Zahlen von Metaculus, nie das Prognose-Buch
+  beleg: >-
+    Eine Lehre braucht mindestens drei aufgelöste Fragen, auf denen der Bot schlechter als der Durchschnitt war und
+    derselbe benennbare Grund dahinter steckt (zum Beispiel Auflösungsregel falsch gelesen, Status quo unterschätzt,
+    zu sicher bei fernen Fristen). Die Fragen stehen als Nummern hinter der Lehre
+  form: "eine Zeile, beginnt mit '- ', Englisch, höchstens zwei Sätze, allgemein, kein Ausgang einer Frage"
+  hoechstens: 12
+  voll: "Ist die Liste voll, ersetzt eine neue Lehre die mit den wenigsten Belegen"
+  rhythmus: "höchstens einmal im Monat, immer per PR, Kiron merged"
+  im_lernenden_bot: "gilt ab dem Merge für alle Fragen, die danach öffnen"
+
+kalibrierung:
+  grundlage: "alle aufgelösten Ja/Nein-Fragen des Bots (Wettbewerb und Übung), mindestens 100"
+  rechnen: >-
+    Logistische Regression des Ausgangs (ja = 1) auf die Log-Odds der abgegebenen Zahl, ohne Achsenabschnitt. Die
+    Steigung, auf 0,05 gerundet und auf 0,5 bis 2,0 begrenzt, ist der Faktor. Über 1 heißt, der Bot war zu
+    vorsichtig, unter 1 heißt, er war zu sicher
+  unter_100: "Faktor bleibt 1,0"
+  rhythmus: "höchstens einmal im Monat, per PR, mit Zahl der Fragen und Steigung in kalibrierung.yaml"
+
+wechsel_am_saisonende:
+  zaehlen: "Fragen des Hauptwettbewerbs dieser Saison, auf die beide Bots abgegeben haben und die aufgelöst sind"
+  mass: "Unterschied des Spot Peer Score je Frage, lernender Bot minus erster Bot"
+  p_wert: "einseitig, gepaarter Bootstrap über die Fragen, 10000 Ziehungen, seed oben"
+  L1_lernender_bot_besser: >-
+    mindestens 100 gemeinsame Fragen, mittlerer Unterschied über 0, p unter 0,05, und in beiden Hälften (Fragen nach
+    Öffnungszeit sortiert) ist der Unterschied über 0
+  L1_bestanden: >-
+    Zur nächsten Saison wird der Stand des lernenden Bots (Lehren und Faktor am Saisonende) zum ersten Bot, mit
+    einer neuen VORAB-Datei für diese Saison. Der lernende Bot lernt danach von diesem Stand aus weiter
+  L1_durchgefallen: >-
+    Der erste Bot bleibt, wie er ist. Der lernende Bot lernt weiter. Ein Satz an Kiron, welche Lehren am meisten
+    geschadet oder genützt haben (nur Auskunft)
+  frueheste_wertung: "wenn Metaculus die Endtabelle der Saison zeigt"
+
+nur_auskunft:
+  - "Wie oft jede Lehre in einer Begründung vorkam"
+  - "Kalibrier-Bild beider Bots (Anteil ja je Zehntel-Band)"
+  - "Übung im Metaculus Cup, Platz unter Menschen und Bots"
+
+grenzen:
+  - "Kein Programm schreibt Lehren oder den Faktor selbst. Der Bot ändert nie seine eigenen Regeln"
+  - "Keine Lehre aus dem Prognose-Buch, keine Zahl aus dem Bot ins Prognose-Buch"
+  - "Kein Geld, keine Trades"
+
+ehrlich:
+  - "Ein Sprachmodell lernt hier nicht in seinen Gewichten. Sein Urteil wächst nur über geschriebene Lehren und den Faktor."
+  - "Lehren aus wenigen Fragen können schaden. Darum drei Belege je Lehre und der Vergleich mit dem unveränderten Bot."
+  - "Gewinnen ist unwahrscheinlich. Die besten Bots nutzen die stärksten Modelle und viel Recherche. Realistisch ist das Ziel, den Durchschnitt der Bots zu schlagen und Jahr für Jahr zu steigen."
