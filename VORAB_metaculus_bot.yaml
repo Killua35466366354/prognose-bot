@@ -1,0 +1,85 @@
+# Vorab festgelegt: Was beim Prognose-Bot im Metaculus-Wettbewerb FutureEval als Ergebnis zaehlt.
+# Gilt ab dem Commit, mit dem diese Datei auf main kommt. Wird nie geaendert. Eine neue Regel bekommt eine neue Datei.
+#
+# Herkunft: Kirons Wahl am 10.12.2026 um 09:48 UTC auf der Karte "Soll unser Prognose-Ablauf als Bot im
+# Metaculus-Wettbewerb mitlaufen?" mit "Ja, ab der naechsten Saison". Recherche dazu im Projekt-Thread
+# "Aehnliche Online-Projekte" (10.12.2026).
+
+format: 1
+festgelegt: "Tag des Commits auf main, vor der ersten Abgabe im Wettbewerb"
+seed: 20261210
+
+frage: >-
+  Schaetzt unser Ablauf (Aufloesungsregel genau lesen, Grundrate zuerst, kleine begruendete Schritte, fuenf Laeufe
+  in Log-Odds gemittelt) im Hauptwettbewerb besser als der Durchschnitt aller Bots?
+
+bot:
+  code: "prognose_bot.py (Klasse PrognoseBot) auf main beim ersten Wettbewerbs-Lauf"
+  modelle: >-
+    Repository-Variablen BOT_MODELL, BOT_MODELL_KLEIN und BOT_RECHERCHE beim ersten Wettbewerbs-Lauf. Jeder Lauf
+    schreibt das Modell in sein Protokoll bei GitHub
+  schaetzungen_je_frage: 5
+  mittel_ja_nein: "Log-Odds-Mittel, vorher und nachher auf 1 bis 99 % begrenzt"
+  andere_fragearten: "wie in der Vorlage von Metaculus (main.py)"
+  eine_abgabe_je_frage: "ja, schon geschaetzte Fragen werden uebersprungen (Regel von Metaculus)"
+  kommentar: "die Begruendung geht als privater Kommentar mit, wie Metaculus es verlangt"
+
+saison:
+  welche: >-
+    Die erste Hauptsaison von FutureEval, die nach dem Festlegen beginnt (Start im Januar 2027). Gestartet wird mit
+    der Repository-Variable BOT_AKTIV = ja
+  einfrieren: >-
+    Vom ersten Wettbewerbs-Lauf bis zum Ende der Saison aendert sich nichts an Prompt, Mittel, Zahl der Laeufe,
+    Modellen oder Recherche. Erlaubt sind nur Fehlerbehebungen, die keine Schaetzung aendern, und das Update der
+    Bibliothek forecasting-tools, wenn Metaculus es fuer neue Turnier-Nummern verlangt. Jede solche Aenderung bekommt
+    eine Zeile in LIESMICH.md unter "Aenderungen waehrend der Saison"
+  verbesserungen: >-
+    Nur als zweiter Bot auf einem zweiten Bot-Konto (bei Metaculus "secondary", ohne Preise), hoechstens einer,
+    mit eigener VORAB-Datei. Der erste Bot laeuft unveraendert weiter
+
+wertung:
+  zaehlen: >-
+    alle Fragen des Hauptwettbewerbs dieser Saison, auf die der erste Bot abgegeben hat und die aufgeloest sind.
+    Annullierte Fragen zaehlen nicht. MiniBench, Metaculus Cup und Testbereich sind nur Auskunft
+  mass: >-
+    Spot Peer Score je Frage, wie Metaculus ihn fuer den Bot veroeffentlicht. 0 heisst so gut wie der Durchschnitt
+    der anderen Teilnehmer auf dieser Frage
+  p_wert: >-
+    einseitig, Bootstrap ueber die Fragen, 10000 Ziehungen, seed oben. p ist der Anteil der Ziehungen, in denen das
+    Mittel des Spot Peer Score nicht ueber 0 liegt
+  mindestens: 100
+  zu_wenige: "Unter 100 Fragen gibt es kein Urteil. Dann zaehlt die naechste Saison mit, mit unveraendertem Bot"
+
+urteil:
+  frueheste_wertung: "wenn Metaculus die Endtabelle der Saison zeigt, nicht vor 2027-06-01"
+  M1_besser_als_der_durchschnitt: >-
+    Mittel des Spot Peer Score ueber 0, p unter 0,05, und in beiden Haelften (Fragen nach Oeffnungszeit sortiert)
+    ist das Mittel ueber 0
+  nur_auskunft:
+    - "Platz unter allen Bots und Abstand zu den Profis, wie Metaculus es zeigt"
+    - "Vergleich mit den Vorlage-Bots von Metaculus, die dasselbe Modell nutzen, falls es sie gibt"
+    - "Brier-Wert auf den Ja/Nein-Fragen"
+    - "MiniBench-Ergebnisse und Kosten je Frage"
+
+nach_dem_urteil:
+  M1_bestanden: >-
+    Der Bot laeuft unveraendert in der naechsten Saison weiter. Ein Satz an Kiron, was das fuer das Prognose-Buch
+    bedeutet. Das Prognose-Buch entscheidet selbst, ob es etwas uebernimmt
+  M1_durchgefallen: >-
+    Ein Satz an Kiron und ein Eintrag im Verworfen-Archiv. Weiterlaufen nur, wenn Kiron es will
+
+geld:
+  - "0 Euro. Nur das KI-Guthaben, das Metaculus Teilnehmern schenkt, oder kostenlose Modelle"
+  - "Nie ein eigener bezahlter Schluessel ohne Kirons Wort"
+  - "Ist das Guthaben leer, wird BOT_AKTIV auf nein gestellt. Gewertet wird, was bis dahin abgegeben ist"
+
+grenzen:
+  - "Der Bot handelt nie, beruehrt kein Konto und kein echtes Geld"
+  - "Er liest und schreibt nie das Prognose-Buch (journal/prognosebuch*.jsonl im Repo portfolio-manager)"
+  - "Keine Metaculus-Frage und keine Gemeinschafts-Zahl von Metaculus kommt ins Prognose-Buch"
+  - "Schluessel nur als GitHub-Secrets, die Kiron selbst eintraegt. Nie in Dateien, Drive oder Chat"
+
+ehrlich:
+  - "Der Durchschnitt aller Bots ist ein starker Gegner. Ein einfacher Vorlage-Bot landete im Fruehjahr 2026 auf Platz 18 von 173."
+  - "Wie gut der Bot ist, haengt stark vom Modell ab, und das Modell haengt vom geschenkten Guthaben ab."
+  - "Die Fragen einer Saison haengen teils zusammen. Darum die Haelften-Regel."

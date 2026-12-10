@@ -1,0 +1,20 @@
+# CLAUDE.md für das Repo prognose-bot
+
+Kirons Prognose-Bot für den Metaculus-Wettbewerb FutureEval. Kopie der Vorlage von Metaculus. Zuerst
+`LIESMICH.md` und `VORAB_metaculus_bot.yaml` lesen.
+
+## Feste Regeln
+
+1. Nie mergen, nie force-pushen, nie direkt auf `main` pushen. Jede Änderung als PR, nur Kiron merged.
+2. `VORAB_metaculus_bot.yaml` wird nie geändert. Eine neue Regel bekommt eine neue Datei.
+3. Ab `BOT_AKTIV = ja` ist der Bot bis Saisonende eingefroren (siehe VORAB). Verbesserungen nur als zweiter Bot.
+4. Keine Schlüssel, Passwörter oder Kontonummern in Dateien, Commits, PR-Texten oder Chat. Das Repo ist öffentlich.
+   Schlüssel trägt nur Kiron als GitHub-Secret ein.
+5. Keine Modellnamen in Code, Commits, PR-Titeln oder PR-Texten. Modelle stehen nur in Repository-Variablen.
+   (`main.py` und `main_with_no_framework.py` sind Vorlage von Metaculus und bleiben, wie sie sind.)
+6. Kein Geld. Nur das geschenkte Guthaben von Metaculus oder kostenlose Modelle. Nie ein eigener bezahlter
+   Schlüssel ohne Kirons Wort.
+7. Der Bot liest und schreibt nie das Prognose-Buch im Repo portfolio-manager, und keine Metaculus-Frage kommt dort
+   hinein.
+8. Kein Test wird abgeschaltet oder gelockert, damit etwas grün wird. Tests: `uv run --with pytest python -m pytest -q tests`.
+9. Updates aus der Vorlage von Metaculus nur als PR.
