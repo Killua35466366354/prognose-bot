@@ -33,6 +33,18 @@ und was bewusst nicht, steht in [VORAB_uebernahmen.yaml](VORAB_uebernahmen.yaml)
 6. Zuverlässig jede Frage erwischen: der Workflow sieht im Lauf selbst alle 20 Minuten nach, weil GitHubs Zeitplan bei
    ruhigen Repos oft Stunden ausfallen lässt. Dazu Protokoll und Lebenszeichen.
 
+## Aus alten Wettbewerben gelernt
+
+Kirons Wunsch vom 12.12.2026. Regel vorab in [VORAB_alte_wettbewerbe.yaml](VORAB_alte_wettbewerbe.yaml). Der
+Workflow "Alte Wettbewerbe zaehlen" wird einmal von Hand gestartet. Er liest mit `METACULUS_TOKEN`, wie oft die
+Ja/Nein-Fragen der sieben alten FutureEval-Saisons und der vier Cups mit Ja ausgingen, auch nach Frist, und ob das
+Konto im laufenden Wettbewerb schon Auflösungen sieht. Er gibt nichts ab, ruft kein Modell auf und kostet nichts.
+Das Ergebnis liegt im Zweig `berichte` unter `alte_wettbewerbe/`, ohne Fragetexte.
+
+Ist der Anteil Ja deutlich schief (höchstens 40 % oder mindestens 60 % bei mindestens 300 Fragen, und die meisten
+Saisons sehen gleich aus), bekommen beide Bots eine feste Zeile mit dieser Grundrate in den Prompt. Das kommt per PR,
+nur vor `BOT_AKTIV = ja`. Sonst bleibt der Bot, wie er ist.
+
 ## Schalter bei GitHub
 
 Unter Settings, Secrets and variables, Actions.
@@ -87,7 +99,8 @@ Regeln in [VORAB_lernschleife.yaml](VORAB_lernschleife.yaml). Kurz gesagt so.
 
 1. Bibliothek aktualisieren, damit sie die neue Turnier-Nummer kennt (`uv lock --upgrade-package forecasting-tools`),
    als PR. Geht das nicht rechtzeitig, die Variable `TURNIER_ID` auf die Nummer der neuen Saison setzen.
-2. Den Workflow "Test Bot" von Hand starten und prüfen, dass die Schätzungen im Testbereich ankommen.
+2. Wenn noch nicht geschehen, "Alte Wettbewerbe zaehlen" einmal starten und die Regel R1 anwenden (siehe oben).
+   Den Workflow "Test Bot" von Hand starten und prüfen, dass die Schätzungen im Testbereich ankommen.
 3. `BOT_MODELL`, `BOT_MODELL_KLEIN` und `BOT_RECHERCHE` setzen, danach `BOT_AKTIV` auf `ja`. Ab dann ist alles
    eingefroren.
 
