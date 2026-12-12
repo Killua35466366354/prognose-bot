@@ -1,0 +1,84 @@
+# Vorab festgelegt: Was der Prognose-Bot aus den alten FutureEval-Wettbewerben lernt, und was nicht.
+# Gilt ab dem Commit, mit dem diese Datei auf den Zweig kommt, also bevor irgendetwas gezählt ist. Wird nie geändert.
+# Eine neue Regel bekommt eine neue Datei.
+#
+# Herkunft: Kirons Wunsch am 12.12.2026 um 10:19 UTC, der Bot soll "aus alten wettbewerben und den gewinnern und
+# alles was auf der website und co zu finden ist" lernen, und um 10:23 UTC "du kannst schon ab jetzt damit anfangen".
+# Was die Gewinner gesagt und gebaut haben, steht schon in VORAB_uebernahmen.yaml. Diese Datei nimmt die Fragen selbst
+# dazu: Wie oft ging eine Ja/Nein-Frage in den alten Saisons mit Ja aus?
+#
+# Ergänzt VORAB_metaculus_bot.yaml, VORAB_lernschleife.yaml und VORAB_uebernahmen.yaml. Dort ändert sich nichts.
+
+format: 1
+festgelegt: "Tag des Commits, bevor gezählt wurde"
+
+quelle:
+  was: "Aufgelöste Ja/Nein-Fragen alter Wettbewerbe, gelesen über die Schnittstelle von Metaculus mit METACULUS_TOKEN"
+  futureeval:
+    - {id: 3349, name: "Q3 2024"}
+    - {id: 32506, name: "Q4 2024"}
+    - {id: 32627, name: "Q1 2025"}
+    - {id: 32721, name: "Q2 2025"}
+    - {id: 32813, name: "Herbst 2025"}
+    - {id: 32916, name: "Frühjahr 2026"}
+    - {id: 33022, name: "Sommer 2026"}
+  cup_nur_auskunft:
+    - {id: 32726, name: "Cup Sommer 2025"}
+    - {id: 32828, name: "Cup Herbst 2025"}
+    - {id: 32921, name: "Cup Frühjahr 2026"}
+    - {id: 33021, name: "Cup Sommer 2026"}
+  laufend_nur_sichtbarkeit:
+    - {id: 33121, name: "Herbst 2026"}
+  fragen: >-
+    Nur einzelne Ja/Nein-Fragen. Gruppen-Fragen, Zahlen-, Datums- und Mehrfachauswahl-Fragen zählen nicht. Ja heißt
+    Auflösung "yes", Nein heißt "no". Annulliert oder mehrdeutig wird mitgezählt, geht aber in keinen Anteil ein
+  lauf: >-
+    Workflow "Alte Wettbewerbe zählen" (.github/workflows/alte_wettbewerbe.yaml), nur von Hand gestartet. Liest nur,
+    gibt nichts ab, ruft kein Modell auf, kostet kein Guthaben
+  oeffentlich: >-
+    Das Ergebnis liegt im Zweig berichte unter alte_wettbewerbe/. Keine Fragetexte und keine Titel, weil Metaculus die
+    Texte der FutureEval-Fragen nicht öffentlich zeigt und das Repo öffentlich ist. Je Frage nur Nummer, Wettbewerb,
+    Zeiten und Auflösung
+
+zahlen:
+  Z1_ja_anteil: "Anteil Ja je Wettbewerb, alle FutureEval zusammen und alle Cups zusammen, jeweils mit Anzahl"
+  Z2_nach_frist: >-
+    Anteil Ja nach Tagen von Öffnung bis geplanter Auflösung, alle FutureEval zusammen: bis 14 Tage, 15 bis 60 Tage,
+    über 60 Tage. Fragen ohne beide Zeiten zählen nicht
+  Z3_gemeinschaft: >-
+    Nur Auskunft. Wo die Schnittstelle eine Gemeinschaftszahl liefert, der Brier-Wert dieser Zahl gegen den Brier-Wert
+    des festen Anteils aus Z1 (FutureEval zusammen). Die Zahl kommt nie in einen Prompt
+  Z4_sichtbarkeit: >-
+    Laufender Wettbewerb 33121: wie viele Ja/Nein-Fragen das Konto sieht und wie viele davon schon eine Auflösung
+    zeigen. Beantwortet die offene Frage aus VORAB_uebernahmen.yaml, ob Bots Auflösungen während der Saison sehen
+
+regel:
+  R1_grundrate_im_prompt:
+    wann: >-
+      Alle FutureEval zusammen mindestens 300 Fragen mit Ja oder Nein, Anteil Ja höchstens 40 % oder mindestens 60 %,
+      und mindestens zwei Drittel der Wettbewerbe mit mindestens 30 solchen Fragen liegen auf derselben Seite von 50 %
+    dann: >-
+      Beide Bots bekommen im Ja/Nein-Prompt diese eine Zeile, Zahlen auf ganze Prozent gerundet:
+      "Base rate: of {n} resolved yes/no questions in past FutureEval seasons, {p} % resolved Yes. Weigh this before the
+      evidence, and move away from it only for clear reasons."
+    zusatz_frist: >-
+      Liegt eine Frist-Gruppe aus Z2 mit mindestens 100 Fragen mindestens 10 Prozentpunkte vom Gesamtanteil weg, kommt
+      je solcher Gruppe ein Satz dazu: "For questions resolving within {a} to {b} days of opening it was {q} % ({m}
+      questions)." Höchstens zwei Sätze
+    sonst: "Keine Änderung am Bot. Das Ergebnis bleibt Auskunft"
+    wie: >-
+      Per PR mit dem Ergebnis aus dem Zweig berichte, Kiron merged. Nur bevor BOT_AKTIV = ja gesetzt wird. Danach ist
+      der erste Bot eingefroren, und der lernende Bot ändert sich nur nach VORAB_lernschleife.yaml
+    rechnen_mit: "alte_wettbewerbe.py prompt_zeile, druckt die Zeile oder 'keine Zeile'"
+
+nicht:
+  - "Keine Rückblick-Tests mit Modellen auf alten Fragen. Kostet Guthaben, und Modelle kennen oft schon den Ausgang (VORAB_uebernahmen.yaml)"
+  - "Keine Gemeinschaftszahlen oder Zahlen anderer Bots in einem Prompt"
+  - "Kein Kalibrieren des lernenden Bots auf fremden Fragen. Seine Kalibrierung kommt nur aus eigenen Abgaben (VORAB_uebernahmen.yaml K1)"
+  - "Nichts davon kommt ins Prognose-Buch im Repo portfolio-manager. Dort höchstens später das Vorgehen, nie Zahlen, und erst nach seinem ersten Urteil"
+  - "Kein Lesen fremder Webseiten durch den Workflow. Was Gewinner schreiben, wird von Hand gelesen und geprüft"
+
+ehrlich:
+  - "Ein Anteil Ja ist ein grober Anker. Er sagt nichts über eine einzelne Frage."
+  - "Neue Saisons können anders gebaut sein. Darum die Prüfung, dass die meisten alten Saisons auf derselben Seite liegen."
+  - "Sieht das Konto die alten Auflösungen nicht, gibt es keine Zahl und keine Änderung. Das Ergebnis sagt dann genau das."
