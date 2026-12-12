@@ -1,0 +1,63 @@
+name: Alte Wettbewerbe zaehlen
+
+# Zaehlt die aufgeloesten Ja/Nein-Fragen alter FutureEval-Wettbewerbe (VORAB_alte_wettbewerbe.yaml).
+# Nur von Hand gestartet. Liest nur, gibt nichts ab, ruft kein Modell auf, kostet kein Guthaben.
+# Das Ergebnis liegt danach im Zweig berichte unter alte_wettbewerbe/ und auf der Seite des Laufs.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  zaehlen:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.1"
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Alte Wettbewerbe zaehlen
+        run: uv run python alte_wettbewerbe.py zaehlen --json alte_wettbewerbe.json --md alte_wettbewerbe.md
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+      - name: Ergebnis auf der Seite des Laufs zeigen
+        run: cat alte_wettbewerbe.md >> $GITHUB_STEP_SUMMARY
+      - name: Ergebnis in den Zweig berichte legen
+        run: |
+          d=$(date -u +%F)
+          cp alte_wettbewerbe.json /tmp/alte_wettbewerbe.json
+          cp alte_wettbewerbe.md /tmp/alte_wettbewerbe.md
+          git config user.name "prognose-bot"
+          git config user.email "prognose-bot@users.noreply.github.com"
+          for versuch in 1 2 3 4 5; do
+            if git fetch -q --depth=1 origin berichte; then
+              git switch -q -f -C berichte FETCH_HEAD
+            else
+              git checkout -q -f --orphan berichte
+              git rm -rqf --cached . >/dev/null 2>&1 || true
+            fi
+            mkdir -p alte_wettbewerbe
+            cp /tmp/alte_wettbewerbe.json "alte_wettbewerbe/alte_wettbewerbe-$d.json"
+            cp /tmp/alte_wettbewerbe.md "alte_wettbewerbe/alte_wettbewerbe-$d.md"
+            git add alte_wettbewerbe
+            git commit -qm "Alte Wettbewerbe gezaehlt $d" || exit 0
+            if git push -q origin HEAD:refs/heads/berichte; then
+              echo "Im Zweig berichte gesichert."
+              exit 0
+            fi
+            sleep $((versuch * 5))
+          done
+          echo "Konnte nicht in den Zweig berichte schreiben."
+          exit 1
