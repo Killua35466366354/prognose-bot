@@ -19,6 +19,7 @@ Kirons Prognose-Bot für den Metaculus-Wettbewerb FutureEval. Kopie der Vorlage 
 8. Kein Test wird abgeschaltet oder gelockert, damit etwas grün wird. Tests: `uv run --with pytest python -m pytest -q tests`.
 9. Updates aus der Vorlage von Metaculus nur als PR.
 10. Lehren (`lehren/LEHREN.md`) und Kalibrierung (`lehren/kalibrierung.yaml`) ändern sich nur nach
-    `VORAB_lernschleife.yaml` (Kalibrierung gerechnet nach `VORAB_uebernahmen.yaml` mit `kalibrierung_rechnen.py`),
+    `VORAB_lernschleife.yaml` (Kalibrierung gerechnet nach `VORAB_uebernahmen.yaml` mit `kalibrierung_rechnen.py`,
+    welche Zahl und welche Fragen zählen, auch für Lehren, steht in `VORAB_kalibrierung_grundlage.yaml`),
     höchstens einmal im Monat, per PR. Quelle sind nur die Berichte und das Protokoll im Zweig `berichte`.
 11. Das Protokoll (`protokoll/` im Zweig `berichte`) schreiben nur die Workflows. Es nennt Modelle nur mit Nummer.
