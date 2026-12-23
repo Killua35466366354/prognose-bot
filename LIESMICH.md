@@ -91,6 +91,9 @@ Regeln in [VORAB_lernschleife.yaml](VORAB_lernschleife.yaml). Kurz gesagt so.
    gleich gezeigt haben, nach `lehren/LEHREN.md`. Ab 100 aufgelösten Ja/Nein-Fragen rechnet er mit
    `kalibrierung_rechnen.py` Faktor und Verschiebung für `lehren/kalibrierung.yaml`. Übernommen wird nur, was auf den
    neueren 30 % der Fragen besser ist (VORAB_uebernahmen.yaml). Beides als PR, Kiron merged.
+   In die Rechnung kommt die Zahl vor der Anpassung, und es zählen nur Fragen, deren geplante Auflösung mindestens
+   7 Tage vorbei ist ([VORAB_kalibrierung_grundlage.yaml](VORAB_kalibrierung_grundlage.yaml)). Sonst wären früh
+   aufgelöste Ja-Fälle in der Überzahl.
 3. Nur der lernende Bot (zweites Bot-Konto) und auf Wunsch die Übung lesen die Lehren. Der erste Bot bleibt
    eingefroren.
 4. Am Saisonende entscheidet der Vergleich auf denselben Fragen, ob der Stand des lernenden Bots zum ersten Bot wird.
@@ -114,5 +117,6 @@ Noch keine.
 uv sync
 uv run --with pytest python -m pytest -q tests
 uv run python prognose_bot.py --mode test_questions --ohne-abgabe   # braucht Token und KI-Schlüssel in .env
-uv run python kalibrierung_rechnen.py daten.jsonl                    # Vorschlag für lehren/kalibrierung.yaml
+# Vorschlag für lehren/kalibrierung.yaml, beide Ordner aus dem Zweig berichte
+uv run python kalibrierung_rechnen.py --protokoll protokoll --berichte berichte --stichtag 2027-05-03
 ```

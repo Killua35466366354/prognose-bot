@@ -195,7 +195,10 @@ _MITGLIED: contextvars.ContextVar[tuple[int, GeneralLlm] | None] = contextvars.C
 
 
 def _schluessel(frage) -> str:
-    return str(getattr(frage, "page_url", None) or getattr(frage, "question_text", None) or id(frage))
+    schluessel = str(getattr(frage, "page_url", None) or getattr(frage, "question_text", None) or id(frage))
+    if getattr(frage, "question_ids_of_group", None):  # Unterfragen einer Gruppe teilen sich eine Adresse
+        schluessel += f"#{getattr(frage, 'id_of_question', None)}"
+    return schluessel
 
 
 class PrognoseBot(FallTemplateBot2026):
@@ -387,9 +390,11 @@ def protokoll_zeilen(bot: PrognoseBot, berichte: list, modus: str, abgeben: bool
             "modus": modus,
             "frage": getattr(frage, "page_url", None),
             "post_id": getattr(frage, "id_of_post", None),
+            "frage_id": getattr(frage, "id_of_question", None),
             "art": type(frage).__name__,
             "geoeffnet": _zeit(getattr(frage, "open_time", None)),
             "schliesst": _zeit(getattr(frage, "close_time", None)),
+            "geplant": _zeit(getattr(frage, "scheduled_resolution_time", None)),
             "abgegeben": bool(abgeben),
             **_wert_fuers_protokoll(bericht.prediction),
             "einzeln": bot.einzelwerte.get(schluessel, []),
