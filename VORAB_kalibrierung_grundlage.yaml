@@ -1,0 +1,74 @@
+# Vorab festgelegt: Welche Zahl und welche Fragen in die Kalibrierung des lernenden Bots kommen.
+# Gilt ab dem Commit, mit dem diese Datei auf main kommt. Wird nie geändert. Eine neue Regel bekommt eine neue Datei.
+# Ergänzt VORAB_lernschleife.yaml (kalibrierung) und VORAB_uebernahmen.yaml (lernender_bot) und ändert dort nichts.
+# K1 bis K4 gelten weiter. Der erste Bot ist nicht betroffen, er nutzt keine Kalibrierung.
+#
+# Herkunft: drei Funde der Projekt-Prüfung vom 23.12.2026. Bis dahin hat der Bot keine Frage beantwortet, es gibt keine
+# Kalibrierung und keine Lehre. Diese Datei steht also vor jeder Rechnung mit echten Ergebnissen.
+
+format: 1
+festgelegt: "Tag des Commits auf main"
+
+begriffe:
+  rohe_zahl: >-
+    Log-Odds-Mittel der Einzelschätzungen einer Frage (Feld einzeln im Protokoll), gerechnet mit logodds_mittel aus
+    prognose_bot.py, also vor faktor und verschiebung
+  geplantes_datum: >-
+    Der von Metaculus geplante Tag der Auflösung, so wie er bei der Abgabe im Protokoll stand (Feld geplant). Spätere
+    Änderungen bei Metaculus zählen nicht
+  stichtag: "Der Tag, an dem gerechnet wird. Er steht im PR"
+  ausgang: "Feld resolution im neuesten Bericht im Zweig berichte, der die Frage nennt"
+
+G1_welche_zahl:
+  regel: >-
+    p in kalibrierung_rechnen.py ist immer die rohe Zahl, nie die abgegebene (Feld wert). Der neue Faktor und die neue
+    Verschiebung ersetzen die alten ganz, sie werden nicht aufeinander gerechnet
+  probe_nicht_bestanden: >-
+    Ist die Anpassung auf den neueren 30 % nicht besser (K2), gelten faktor 1,0 und verschiebung 0,0, auch wenn vorher
+    andere Werte standen
+  warum: >-
+    Die abgegebene Zahl ist nach der ersten Kalibrierung schon angepasst. Käme sie wieder in die Rechnung, sähe der Bot
+    besser aus, als er roh ist, und die Korrektur würde ab dem zweiten Monat zu schwach
+
+G2_welche_fragen:
+  faellig: "Eine Frage ist fällig, wenn ihr geplantes Datum am Stichtag mindestens 7 Tage vorbei ist"
+  regel: >-
+    Es zählen nur fällige Ja/Nein-Fragen mit Ausgang ja oder nein. Eine Frage, die früher als geplant aufgelöst wurde,
+    zählt erst, wenn sie fällig ist
+  vollstaendig: >-
+    Mindestens 90 % der fälligen Fragen müssen einen Ausgang haben (annulliert oder mehrdeutig gilt hier als Ausgang).
+    Sonst wird in diesem Monat nicht gerechnet, und die Kalibrierung bleibt, wie sie ist
+  mindestens: "Die 100 Fragen aus K1 sind 100 Fragen nach dieser Regel"
+  annulliert: "Annullierte und mehrdeutige Fragen zählen nicht als ja oder nein und fallen heraus"
+  woher: "Wettbewerb (mit MiniBench) und Übung im Metaculus Cup, nie der Testbereich"
+  je_frage_einmal: >-
+    Jede Frage zählt einmal. Haben beide Bots abgegeben, zählt der lernende. Hat ein Bot mehrmals abgegeben, zählt
+    seine letzte Abgabe
+  ohne_angaben: "Fehlen im Protokoll Einzelschätzungen, Frage-Nummer oder geplantes Datum, fällt die Frage heraus und wird gezählt"
+  warum: >-
+    Eine Frage wie "passiert X bis zur Frist" löst vor der Frist fast nur mit ja auf. Nimmt man mitten in der Saison
+    alle schon aufgelösten Fragen, sind die Ja-Fälle in der Überzahl, und die Kalibrierung lernt zu viel ja. Die Probe
+    auf den neueren 30 % merkt das nicht, weil dort derselbe Fehler steckt
+  sieben_tage_und_90_prozent: >-
+    Gesetzt nach den Zeiten der alten Wettbewerbe (nur Daten der Auflösung, keine Ausgänge). Metaculus löst manche Frage
+    einige Tage nach dem geplanten Tag auf
+
+G3_falsche_eingaben:
+  regel: >-
+    kalibrierung_rechnen.py bricht mit einer Meldung ab, wenn ja nicht genau 0 oder 1 ist, p nicht zwischen 0 und 1
+    liegt, geoeffnet fehlt oder eine Frage doppelt vorkommt. Es schlägt dann keinen Faktor vor
+  daten: >-
+    Die Daten baut das Programm selbst aus protokoll/ und berichte/ im Zweig berichte. Nichts wird von Hand abgetippt.
+    Der PR nennt den Stichtag und alle Zählungen, die das Programm druckt
+
+G4_lehren:
+  regel: >-
+    Belege für eine Lehre, die den Bot Richtung ja oder Richtung nein schiebt oder von Fristen handelt, kommen nur aus
+    fälligen Fragen (G2). Für andere Gründe, zum Beispiel eine falsch gelesene Auflösungsregel, bleibt es bei jeder
+    aufgelösten Frage
+  warum: "Derselbe Auswahlfehler wie in G2 würde sonst als Lehre im Bot landen"
+
+ehrlich:
+  - "Die Kalibrierung kommt damit später. In den letzten vier alten Saisons wären 100 fällige Fragen des Hauptwettbewerbs erst nach der letzten neuen Frage zusammen gewesen. Fragen aus MiniBench und Übung lösen schneller auf und zählen mit."
+  - "Fällige Fragen haben anfangs kurze Laufzeiten. Ob der Bot bei langen Laufzeiten gleich schief liegt, zeigt erst das Saisonende."
+  - "Ob die Kalibrierung hilft, entscheidet weiter nur L1 in VORAB_lernschleife.yaml."
